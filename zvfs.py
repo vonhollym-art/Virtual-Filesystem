@@ -9,9 +9,33 @@ def mkfs(fs):
         fsfile.write(file_entry)
     print(f"File system named {fs} created.")
     return
+
+def getfs(fs, file):
+    with open(fs, "rb") as fsfile:
+        content = fsfile.read()
+        header, entries, data  = content[:64], content[64:2048], content[2048:]
+        file_entries = [entries[i:i+64] for i in range(0, 2048, 64)] #you could alo end the loop until the next free entry
+        for entry in file_entries: 
+            if struct.unpack("<31s", entry[:31])[0] == file: 
+                byte_offset = struct.unpack("<L", entry[32:36])
+                filesize = struct.unpack("<L", entry[36:40])
+                
+            elif entry == 31: 
+                raise ValueError(f"{file} doesn't exist.")
+        filedata = struct.unpack("<L", data[byte_offset:byte_offset + filesize])
+        with open(file, "rb") as f:
+            f.write(filedata)
+        
+
+            
+        
+
+
+
+
 if sys.argv[1] == "mkfs":
     mkfs(sys.argv[2])
+elif sys.argv[1] == "getfs":
+    gifs(sys.argv[2], sys.argv[3])
 else: 
     raise NameError("Command not found.")
-
-print("test")
