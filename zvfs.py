@@ -13,3 +13,5 @@ if sys.argv[1] == "mkfs":
     mkfs(sys.argv[2])
 else: 
     raise NameError("Command not found.")
+
+print("test")
