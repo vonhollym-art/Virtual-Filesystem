@@ -1,5 +1,7 @@
 import sys
+import time
 import struct
+import os
 
 def mkfs(fs):
     header= struct.pack(">8sBBHHHHHLLLLH26x", b"ZVFSDSK1", 1,0,0,0,32,64,0,64,2112,2112,0,0)
@@ -10,22 +12,101 @@ def mkfs(fs):
     print(f"File system named {fs} created.")
     return
 
+def gifs(fs):
+    if os.path.exists(fs):
+        raise ValueError()
+    with open(fs, "rb") as f:
+        header = f.read(64)
+        magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
+            file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
+            struct.unpack(">8sBBHHHHHLLLLH26x", header)
+        print(f"Filesystem: {fs}")
+        print(f"Files present (non-deleted): {file_count}")
+        print(f"Free entries: {32-file_count}")
+        print(f"Deleted files: {deleted_files}")
+
+def addfs(fs, filename):
+    with open(fs, "rb+") as f:
+        header = f.read(64)
+
+
+        magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
+            file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
+            struct.unpack(">8sBBHHHHHLLLLH26x", header)
+
+        if magic != b"ZVFSDSK1": #doesnt make sense: name is always different
+            raise ValueError("Invalid filesystem magic.")
+
+        if file_count >= file_capacity:
+            raise ValueError("Filesystem is full.")
+
+        f.seek(file_table_offset)
+
+        for i in range(file_capacity):
+            entry_bytes = f.read(file_entry_size)
+            name_bytes, start_offset_unused, length_unused, type_field, deleted_flag_entry, reserved0, created_unused = \
+                struct.unpack(">32sLLBBHQ12x", entry_bytes)
+
+            name_str = name_bytes.split(b"\x00", 1)[0].decode("utf-8")
+
+            if name_str == "" or deleted_flag_entry == 1:
+                free_entry_offset = file_table_offset + i * file_entry_size
+                break
+
+        with open(filename, "rb") as f_src:
+            content = f_src.read()
+
+        length = len(content)
+
+        start_offset = next_free_offset
+
+        if start_offset % 64 != 0:
+            start_offset = ((start_offset // 64) + 1) * 64
+
+        padding = (64 - length % 64) % 64
+        content += b"\x00" * padding
+        name_bytes = filename.encode("utf-8")[:31] + b"\x00"  # truncate to 31 + null byte
+        file_type = 0
+        deleted_flag_entry = 0
+        created = int(time.time())
+
+        file_entry_packed = struct.pack(">32sLLBBHQ12x",name_bytes, start_offset, length, file_type, deleted_flag_entry, reserved0, created)
+        f.seek(free_entry_offset)
+        f.write(file_entry_packed)
+
+        f.seek(start_offset)
+        f.write(content)
+
+        file_count += 1
+        next_free_offset = start_offset + len(content)
+
+        f.seek(0)
+        header_updated = struct.pack(">8sBBHHHHHLLLLH26x",magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files)
+        f.write(header_updated)
+
+
 def getfs(fs, file):
     with open(fs, "rb") as fsfile:
         content = fsfile.read()
-        header, entries, data  = content[:64], content[64:2048], content[2048:]
+        header, entries, data  = content[:64], content[64:2112], content[2112:]
         file_entries = [entries[i:i+64] for i in range(0, 2048, 64)] #you could alo end the loop until the next free entry
+        file_found = False
         for entry in file_entries: 
-            if struct.unpack("<31s", entry[:31])[0] == file: 
-                byte_offset = struct.unpack("<L", entry[32:36])
-                filesize = struct.unpack("<L", entry[36:40])
-                
-            elif entry == 31: 
-                raise ValueError(f"{file} doesn't exist.")
-        filedata = struct.unpack("<L", data[byte_offset:byte_offset + filesize])
-        with open(file, "rb") as f:
-            f.write(filedata)
-        
+            raw_name = struct.unpack("<32s", entry[:32])[0]
+            entry_name = raw_name.split(b"\x00", 1)[0].decode("utf-8")
+            if entry_name == file: 
+                byte_offset = struct.unpack("<L", entry[32:36])[0]
+                filesize = struct.unpack("<L", entry[36:40])[0]  
+                file_found = True        
+        if not file_found:
+            raise ValueError(f"{file} doesn't exist.")
+        filedata = content[byte_offset:byte_offset + filesize]
+    with open(file, "wb") as f:
+        f.write(filedata)
+    print(f"{file} was restored")
+
+
+
 
             
         
@@ -35,7 +116,11 @@ def getfs(fs, file):
 
 if sys.argv[1] == "mkfs":
     mkfs(sys.argv[2])
+elif sys.argv[1] == "gifs":
+    gifs(sys.argv[2])
 elif sys.argv[1] == "getfs":
-    gifs(sys.argv[2], sys.argv[3])
+    getfs(sys.argv[2], sys.argv[3])
+elif sys.argv[1] == "addfs":
+    addfs(sys.argv[2], sys.argv[3])
 else: 
     raise NameError("Command not found.")
