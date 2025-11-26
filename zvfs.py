@@ -1,11 +1,12 @@
 import sys
 import time
-import struct
+from struct import unpack, pack
 import os
 import datetime
+
 def mkfs(fs):
-    header= struct.pack(">8sBBHHHHHLLLLH26x", b"ZVFSDSK1", 1,0,0,0,32,64,0,64,2112,2112,0,0)
-    file_entry = struct.pack("2048x") 
+    header= pack(">8sBBHHHHHLLLLH26x", b"ZVFSDSK1", 1,0,0,0,32,64,0,64,2112,2112,0,0)
+    file_entry = pack("2048x") 
     with open(fs, "wb") as fsfile: 
         fsfile.write(header)
         fsfile.write(file_entry)
@@ -19,7 +20,7 @@ def gifs(fs):
         header = f.read(64)
         magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
             file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
-            struct.unpack(">8sBBHHHHHLLLLH26x", header)
+            unpack(">8sBBHHHHHLLLLH26x", header)
         print(f"Filesystem: {fs}")
         print(f"Files present (non-deleted): {file_count}")
         print(f"Free entries: {32-file_count}")
@@ -32,9 +33,9 @@ def addfs(fs, filename):
 
         magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
             file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
-            struct.unpack(">8sBBHHHHHLLLLH26x", header)
+            unpack(">8sBBHHHHHLLLLH26x", header)
 
-        if magic != b"ZVFSDSK1": #doesnt make sense: name is always different
+        if magic != b"ZVFSDSK1":
             raise ValueError("Invalid filesystem magic.")
 
         if file_count >= file_capacity:
@@ -45,7 +46,7 @@ def addfs(fs, filename):
         for i in range(file_capacity):
             entry_bytes = f.read(file_entry_size)
             name_bytes, start_offset_unused, length_unused, type_field, deleted_flag_entry, reserved0, created_unused = \
-                struct.unpack(">32sLLBBHQ12x", entry_bytes)
+                unpack(">32sLLBBHQ12x", entry_bytes)
 
             name_str = name_bytes.split(b"\x00", 1)[0].decode("utf-8")
 
@@ -70,7 +71,7 @@ def addfs(fs, filename):
         deleted_flag_entry = 0
         created = int(time.time())
 
-        file_entry_packed = struct.pack(">32sLLBBHQ12x",name_bytes, start_offset, length, file_type, deleted_flag_entry, reserved0, created)
+        file_entry_packed = pack(">32sLLBBHQ12x",name_bytes, start_offset, length, file_type, deleted_flag_entry, reserved0, created)
         f.seek(free_entry_offset)
         f.write(file_entry_packed)
 
@@ -81,9 +82,37 @@ def addfs(fs, filename):
         next_free_offset = start_offset + len(content)
 
         f.seek(0)
-        header_updated = struct.pack(">8sBBHHHHHLLLLH26x",magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files)
+        header_updated = pack(">8sBBHHHHHLLLLH26x",magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files)
         f.write(header_updated)
 
+def catfs(fs, filename):
+    with open(fs, "rb") as f:
+        header = f.read(64)
+
+        magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
+            file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
+            unpack(">8sBBHHHHHLLLLH26x", header)
+
+        if magic != b"ZVFSDSK1":
+            raise ValueError("Invalid filesystem magic.")
+
+        f.seek(file_table_offset)
+
+
+        for i in range(file_capacity):
+            entry_bytes = f.read(file_entry_size)
+            if len(entry_bytes) < file_entry_size:
+                break
+
+            name_bytes, start_offset, length, type_field, deleted_flag, reserved0, created = unpack(">32sLLBBHQ12x", entry_bytes)
+            name_str = name_bytes.split(b"\x00", 1)[0].decode("utf-8")
+            if name_str == filename and deleted_flag == 0:
+                f.seek(start_offset)
+                content = f.read(length)
+                print(content.decode("utf-8"))
+                return
+
+        raise FileNotFoundError(f"File '{filename}' not found in filesystem.")
 
 def getfs(fs, file):
     with open(fs, "rb") as fsfile:
@@ -92,11 +121,11 @@ def getfs(fs, file):
         file_entries = [entries[i:i+64] for i in range(0, 2048, 64)] #you could alo end the loop until the next free entry
         file_found = False
         for entry in file_entries: 
-            raw_name = struct.unpack("<32s", entry[:32])[0]
+            raw_name = unpack("<32s", entry[:32])[0]
             entry_name = raw_name.split(b"\x00", 1)[0].decode("utf-8")
             if entry_name == file: 
-                byte_offset = struct.unpack("<L", entry[32:36])[0]
-                filesize = struct.unpack("<L", entry[36:40])[0]  
+                byte_offset = unpack("<L", entry[32:36])[0]
+                filesize = unpack("<L", entry[36:40])[0]  
                 file_found = True        
         if not file_found:
             raise ValueError(f"{file} doesn't exist.")
@@ -109,27 +138,18 @@ def lsfs(fs):
         with open(fs, "rb") as fsfile:
             content = fsfile.read()
         header, entries = content[:64], content[64:2112]
-        free_entry_offset = struct.unpack(">L",header[32:36])[0]
+        free_entry_offset = unpack(">L",header[32:36])[0]
         file_entries = [entries[i:i+64] for i in range(0, free_entry_offset, 64)]
         for entry in file_entries: 
             if entry[41] == 1:
                 continue
-            raw_name = struct.unpack("<32s", entry[:32])[0]
+            raw_name = unpack("<32s", entry[:32])[0]
             entry_name = raw_name.split(b"\x00", 1)[0].decode("utf-8")
-            filesize = struct.unpack(">L", entry[36:40])[0] 
-            t = struct.unpack(">Q", entry[44:52])[0]
+            filesize = unpack(">L", entry[36:40])[0] 
+            t = unpack(">Q", entry[44:52])[0]
             t_datetime = datetime.datetime.fromtimestamp(t)
             t_readable = t_datetime.strftime('%Y-%m-%d %H:%M:%S')
             print(f"filename:{entry_name}, file size: {filesize} bytes, creation: {t_readable}")
-
-
-    #if not deleted
-    #print:filename, size bytes, creation time 
-
-            
-        
-
-
 
 
 if sys.argv[1] == "mkfs":
@@ -140,7 +160,22 @@ elif sys.argv[1] == "getfs":
     getfs(sys.argv[2], sys.argv[3])
 elif sys.argv[1] == "addfs":
     addfs(sys.argv[2], sys.argv[3])
+elif sys.argv[1] == "catfs":
+    catfs(sys.argv[2], sys.argv[3])
 elif sys.argv[1] == "lsfs":
     lsfs(sys.argv[2])
 else: 
     raise NameError("Command not found.")
+
+#calls:
+    #python zvfs.py mkfs filesystem1.zvfs
+    #echo Hello, world! > test_file1.txt
+    #echo The weather is nice today > test_file2.txt
+    #python zvfs.py addfs filesystem1.zvfs test_file1.txt
+    #python zvfs.py addfs filesystem1.zvfs test_file2.txt
+    #python zvfs.py lsfs filesystem1.zvfs
+    #python zvfs.py catfs filesystem1.zvfs test_file1.txt
+    #rm test_file1.txt
+    #python zvfs.py getfs filesystem1.zvfs test_file1.txt
+    #python zvfs.py gifs filesystem1.zvfs
+
