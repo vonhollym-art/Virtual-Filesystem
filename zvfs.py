@@ -2,7 +2,7 @@ import sys
 import time
 import struct
 import os
-
+import datetime
 def mkfs(fs):
     header= struct.pack(">8sBBHHHHHLLLLH26x", b"ZVFSDSK1", 1,0,0,0,32,64,0,64,2112,2112,0,0)
     file_entry = struct.pack("2048x") 
@@ -13,8 +13,8 @@ def mkfs(fs):
     return
 
 def gifs(fs):
-    if os.path.exists(fs):
-        raise ValueError()
+    if not os.path.exists(fs):
+        raise ValueError(f"{fs} doesn't exist yet")
     with open(fs, "rb") as f:
         header = f.read(64)
         magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
@@ -105,8 +105,26 @@ def getfs(fs, file):
         f.write(filedata)
     print(f"{file} was restored")
 
+def lsfs(fs):
+        with open(fs, "rb") as fsfile:
+            content = fsfile.read()
+        header, entries = content[:64], content[64:2112]
+        free_entry_offset = struct.unpack(">L",header[32:36])[0]
+        file_entries = [entries[i:i+64] for i in range(0, free_entry_offset, 64)]
+        for entry in file_entries: 
+            if entry[41] == 1:
+                continue
+            raw_name = struct.unpack("<32s", entry[:32])[0]
+            entry_name = raw_name.split(b"\x00", 1)[0].decode("utf-8")
+            filesize = struct.unpack(">L", entry[36:40])[0] 
+            t = struct.unpack(">Q", entry[44:52])[0]
+            t_datetime = datetime.datetime.fromtimestamp(t)
+            t_readable = t_datetime.strftime('%Y-%m-%d %H:%M:%S')
+            print(f"filename:{entry_name}, file size: {filesize} bytes, creation: {t_readable}")
 
 
+    #if not deleted
+    #print:filename, size bytes, creation time 
 
             
         
@@ -122,5 +140,7 @@ elif sys.argv[1] == "getfs":
     getfs(sys.argv[2], sys.argv[3])
 elif sys.argv[1] == "addfs":
     addfs(sys.argv[2], sys.argv[3])
+elif sys.argv[1] == "lsfs":
+    lsfs(sys.argv[2])
 else: 
     raise NameError("Command not found.")
