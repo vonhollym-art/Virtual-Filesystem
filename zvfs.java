@@ -35,16 +35,18 @@ public class zvfs {
                 System.out.println("Unknown command: " + cmd);
         }
     }
-    static void mkfs(String filename) {
-        Header header = new Header();
-        try (FileOutputStream out = new FileOutputStream(filename)) {
-            out.write(header.pack());
-            byte[] fileEntryTable = new byte[2048];
-            out.write(fileEntryTable); 
+    static void mkfs(String fsName) {
+
+            Header header = new Header();
+            try (FileOutputStream out = new FileOutputStream(fsName)) {
+                out.write(header.pack());
+                byte[] fileEntryTable = new byte[2048];
+                out.write(fileEntryTable); 
             } catch (IOException e) {
                 e.printStackTrace();
             }
     }
+
     static void addfs(String fsName, String fileToAdd) {
         try (RandomAccessFile raf = new RandomAccessFile(fsName, "rw")) {
 
@@ -188,7 +190,7 @@ class Header {
     public Header() {}
 
     public byte[] pack() {
-        ByteBuffer buf = ByteBuffer.allocate(8+1+1+2+2+2+2+2+4+4+4+4+2+26);
+        ByteBuffer buf = ByteBuffer.allocate(64);
         buf.order(ByteOrder.LITTLE_ENDIAN);
 
         buf.put(MAGIC.getBytes(StandardCharsets.US_ASCII));
