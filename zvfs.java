@@ -101,15 +101,11 @@ public class zvfs {
             ByteBuffer b = ByteBuffer.allocate(32 + 4 + 4 + 1 + 1 + 2 + 8 + 12);
             b.order(ByteOrder.BIG_ENDIAN);
 
-            byte[] fixArrayName = new byte[32];          
-             // needed because it needs to be fixed 32 bytes long
-            byte[] nameInBytes = name.getBytes(StandardCharsets.UTF_8);
-            int len = Math.min(nameInBytes.length, 31);  
-            System.arraycopy(nameInBytes, 0, fixArrayName, 0, len);
-             //System.arraycopy copies name into fix array name
-            fixArrayName[len] = 0;    
-             // so we know where name ends                    
-            b.put(fixArrayName);  
+            b.put(name.getBytes(StandardCharsets.US_ASCII));
+            int num_zeros = 32 - name.length();
+            byte[] name_pad = new byte[num_zeros];
+            name_pad[0] = 0;
+            b.put(name_pad);  
 
             b.putInt(start_offset);
             b.putInt(length);
