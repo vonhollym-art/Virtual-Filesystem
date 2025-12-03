@@ -36,18 +36,14 @@ public class zvfs {
         }
     }
     static void mkfs(String filename) {
-        try (RandomAccessFile raf = new RandomAccessFile(filename, "rw")) {
-
-            Header h = new Header();
-            raf.write(h.pack());
-
-            for (int i = 0; i < 32; i++) {
-                raf.write(new byte[64]);
+        Header header = new Header();
+        try (FileOutputStream out = new FileOutputStream(filename)) {
+            out.write(header.pack());
+            byte[] fileEntryTable = new byte[2048];
+            out.write(fileEntryTable); 
+            } catch (IOException e) {
+                e.printStackTrace();
             }
-
-        } catch (IOException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
     }
     static void addfs(String fsName, String fileToAdd) {
         try (RandomAccessFile raf = new RandomAccessFile(fsName, "rw")) {
@@ -192,7 +188,7 @@ class Header {
     public Header() {}
 
     public byte[] pack() {
-        ByteBuffer buf = ByteBuffer.allocate(64);
+        ByteBuffer buf = ByteBuffer.allocate(8+1+1+2+2+2+2+2+4+4+4+4+2+26);
         buf.order(ByteOrder.LITTLE_ENDIAN);
 
         buf.put(MAGIC.getBytes(StandardCharsets.US_ASCII));
