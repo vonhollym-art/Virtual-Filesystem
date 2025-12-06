@@ -31,24 +31,27 @@ public class zvfs {
                 gifs(args[1]);
                 break;
 
+            case "getfs":
+                getfs(args[1], args[2]);
+                break;
+
             default:
                 System.out.println("Unknown command: " + cmd);
         }
     }
-    static void mkfs(String filename) {
-        try (RandomAccessFile raf = new RandomAccessFile(filename, "rw")) {
+    static void mkfs(String fsName) {
 
-            Header h = new Header();
-            raf.write(h.pack());
-
-            for (int i = 0; i < 32; i++) {
-                raf.write(new byte[64]);
+            Header header = new Header();
+            try (FileOutputStream out = new FileOutputStream(fsName)) {
+                out.write(header.pack());
+                byte[] fileEntryTable = new byte[2048];
+                out.write(fileEntryTable); 
+                System.out.println("Created Filesystem: " + fsName);
+            } catch (IOException e) {
+                e.printStackTrace();
             }
-
-        } catch (IOException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
     }
+
     static void addfs(String fsName, String fileToAdd) {
         try (RandomAccessFile raf = new RandomAccessFile(fsName, "rw")) {
 
@@ -171,6 +174,43 @@ public class zvfs {
         } catch (IOException e) {
             System.out.println("Error: " + e.getMessage());
         }
+    }
+
+    static void getfs(String fsName, String file) {
+        try (RandomAccessFile fs = new RandomAccessFile(fsName, "r")) {
+
+            FileEntry fe = null; // a bit unelegant but for me the easiest
+            boolean fileFound = false;
+            byte[] fileEntryBytes = new byte[64];
+            for (int i=64; i <= 2112; i += 64) { //runtime optimization: till end of fileEntry
+                fs.seek(i);
+                fs.read(fileEntryBytes);
+                fe = FileEntry.unpack(fileEntryBytes);
+                if (fe.name.equals(file)) { //to compare actual value not address
+                    fileFound = true;
+                    if (fe.flag ==1){
+                        throw new FileNotFoundException("File is deleted");
+                    }
+                    break;
+                }
+            }
+            if (!fileFound) {
+                throw new FileNotFoundException("File doesn't exist in Filesystem");
+            }
+            byte[] fileData = new byte[fe.length];
+            fs.seek(fe.start);
+            fs.read(fileData);
+            try (FileOutputStream f = new FileOutputStream(file)) {
+                f.write(fileData);
+                System.out.println("Restored file: " + file);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
     }
 }
 
