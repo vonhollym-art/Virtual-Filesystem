@@ -212,6 +212,10 @@ public class zvfs {
         }
 
     }
+    static void catfs(String fsName, String filename) {
+        
+    }
+
 }
 
 class Header {

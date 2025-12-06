@@ -121,11 +121,12 @@ def getfs(fs, file):
         file_entries = [entries[i:i+64] for i in range(0, 2048, 64)] #you could alo end the loop until the next free entry
         file_found = False
         for entry in file_entries: 
-            raw_name = unpack("<32s", entry[:32])[0]
+            raw_name = unpack(">32s", entry[:32])[0]
             entry_name = raw_name.split(b"\x00", 1)[0].decode("utf-8")
-            if entry_name == file: 
-                byte_offset = unpack("<L", entry[32:36])[0]
-                filesize = unpack("<L", entry[36:40])[0]  
+            flag = unpack("B", entry[41])[0]
+            if entry_name == file and flag == 0: 
+                byte_offset = unpack(">L", entry[32:36])[0]
+                filesize = unpack(">L", entry[36:40])[0]  
                 file_found = True        
         if not file_found:
             raise ValueError(f"{file} doesn't exist.")
