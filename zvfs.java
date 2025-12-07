@@ -1,6 +1,8 @@
 import java.nio.*;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
+import java.util.ArrayList;
 import java.io.*;
 
 public class zvfs {
@@ -21,7 +23,7 @@ public class zvfs {
             case "gifs": gifs(args[1]); break;
             case "getfs": getfs(args[1], args[2]); break;
             case "rmfs": rmfs(args[1], args[2]); break;
-            // case "dfrgfs": dfrgfs(args[1]); break;
+            case "dfrgfs": dfrgfs(args[1]); break;
             default: System.out.println("Unknown command: " + cmd);
         }
     }
@@ -236,7 +238,69 @@ public class zvfs {
             System.out.println("Error: " + e.getMessage());
         }
     }
-    
+    static void dfrgfs(String fsName) {
+        try (RandomAccessFile fs = new RandomAccessFile(fsName, "rw")) {
+
+            fs.seek(0);
+            byte[] headerBytes = new byte[64];
+            fs.readFully(headerBytes);
+            Header h = Header.unpack(headerBytes);
+
+            List<FileEntry> activeFiles = new ArrayList<>();
+
+            for (int i = 0; i < 32; i++) {
+                fs.seek(64 + i * 64);
+                byte[] entryBytes = new byte[64];
+                fs.read(entryBytes);
+                FileEntry fe = FileEntry.unpack(entryBytes);
+
+                if (!fe.name.equals("") && !fe.isDeleted()) {
+                    activeFiles.add(fe);
+                }
+            }
+            int currentOffset = 2112;
+            for (FileEntry fe : activeFiles) {
+                byte[] data = new byte[fe.length];
+                fs.seek(fe.start);
+                fs.read(data);
+
+                fe.start = currentOffset;
+
+                fs.seek(currentOffset);
+                fs.write(data);
+
+                int padding = (64 - fe.length % 64 ) % 64;
+                if (padding > 0) {
+                    fs.write(new byte[padding]);
+                }
+                currentOffset += fe.length + padding;
+            }
+            fs.seek(64);
+            fs.write(new byte[32 * 64]);
+
+            for (int i = 0; i < activeFiles.size(); i++) {
+                fs.seek(64 + i * 64);
+                fs.write(activeFiles.get(i).pack());
+            }
+
+            h.fileCount = activeFiles.size();
+            h.nextFreeOffset = currentOffset;
+            h.freeEntryOffset = (64 + 64 * activeFiles.size());
+            h.deletedFiles = 0;
+            // write and pack header
+            fs.seek(0);
+            fs.write(h.pack());
+            fs.setLength(currentOffset);
+
+// NUMBER OF FILES AND NUMBER OF BYTES DELETED
+
+
+            System.out.println("Defragmentation complete! " + currentOffset + "Bytes deleted");
+
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
 }
 
 class Header {
