@@ -15,28 +15,14 @@ public class zvfs {
         String cmd = args[0];
 
         switch (cmd) {
-            case "mkfs":
-                mkfs(args[1]);
-                break;
-
-            case "addfs":
-                addfs(args[1], args[2]);
-                break;
-
-            case "lsfs":
-                lsfs(args[1]);
-                break;
-
-            case "gifs":
-                gifs(args[1]);
-                break;
-
-            case "getfs":
-                getfs(args[1], args[2]);
-                break;
-
-            default:
-                System.out.println("Unknown command: " + cmd);
+            case "mkfs": mkfs(args[1]); break;
+            case "addfs": addfs(args[1], args[2]); break;
+            case "lsfs": lsfs(args[1]); break;
+            case "gifs": gifs(args[1]); break;
+            case "getfs": getfs(args[1], args[2]); break;
+            case "rmfs": rmfs(args[1], args[2]); break;
+            // case "dfrgfs": dfrgfs(args[1]); break;
+            default: System.out.println("Unknown command: " + cmd);
         }
     }
     static void mkfs(String fsName) {
@@ -210,8 +196,47 @@ public class zvfs {
         } catch (IOException e) {
             System.out.println("Error: " + e.getMessage());
         }
-
     }
+    static void rmfs(String fsName, String filename){
+        try (RandomAccessFile fs = new RandomAccessFile(fsName, "rw")) {
+            
+            fs.seek(0);
+            byte[] headerBytes = new byte[64];
+            fs.readFully(headerBytes);
+            Header h = Header.unpack(headerBytes);
+
+            boolean found = false;
+            for (int i = 0; i < 32; i++) {
+                fs.seek(64 + i * 62);
+                byte[] entryBytes = new byte[64];
+                fs.read(entryBytes);
+                
+                FileEntry fe = FileEntry.unpack(entryBytes);
+
+                if (fe.name.equals(filename) && !fe.isDeleted()) {
+                    fe.flag = 1;
+                    fs.seek(64 + i * 64);
+                    fs.write(fe.pack());
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                throw new FileNotFoundException("File '" + filename + "' not found or already deleted");
+            }
+            h.fileCount -= 1;
+            h.deletedFiles += 1;
+
+            fs.seek(0);
+            fs.write(h.pack());
+
+            System.out.println("File '" + filename + "' was deleted");
+
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+    
 }
 
 class Header {
