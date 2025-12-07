@@ -23,13 +23,12 @@ def gifs(fs):
             unpack(">8sBBHHHHHLLLLH26x", header)
         print(f"Filesystem: {fs}")
         print(f"Files present (non-deleted): {file_count}")
-        print(f"Free entries: {32-file_count}")
+        print(f"Free entries: {32-(file_count + deleted_files)}")
         print(f"Deleted files: {deleted_files}")
 
 def addfs(fs, filename):
     with open(fs, "rb+") as f:
         header = f.read(64)
-
 
         magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
             file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
@@ -123,35 +122,148 @@ def getfs(fs, file):
         for entry in file_entries: 
             raw_name = unpack(">32s", entry[:32])[0]
             entry_name = raw_name.split(b"\x00", 1)[0].decode("utf-8")
-            flag = unpack("B", entry[41])[0]
-            if entry_name == file and flag == 0: 
+            if entry_name == file: 
                 byte_offset = unpack(">L", entry[32:36])[0]
                 filesize = unpack(">L", entry[36:40])[0]  
-                file_found = True        
+                file_found = True
+                file_deleted = entry[41]
+
+                if file_deleted == 1:
+                    raise ValueError(f"File '{file}' was deleted and can't be restored")
+                
         if not file_found:
             raise ValueError(f"{file} doesn't exist.")
         filedata = content[byte_offset:byte_offset + filesize]
+
     with open(file, "wb") as f:
         f.write(filedata)
     print(f"{file} was restored")
 
 def lsfs(fs):
-        with open(fs, "rb") as fsfile:
-            content = fsfile.read()
-        header, entries = content[:64], content[64:2112]
-        free_entry_offset = unpack(">L",header[32:36])[0]
-        file_entries = [entries[i:i+64] for i in range(0, free_entry_offset, 64)]
-        for entry in file_entries: 
-            if entry[41] == 1:
-                continue
-            raw_name = unpack("<32s", entry[:32])[0]
-            entry_name = raw_name.split(b"\x00", 1)[0].decode("utf-8")
-            filesize = unpack(">L", entry[36:40])[0] 
-            t = unpack(">Q", entry[44:52])[0]
-            t_datetime = datetime.datetime.fromtimestamp(t)
-            t_readable = t_datetime.strftime('%Y-%m-%d %H:%M:%S')
-            print(f"filename:{entry_name}, file size: {filesize} bytes, creation: {t_readable}")
+    with open(fs, "rb") as fsfile:
+        content = fsfile.read()
+    header, entries = content[:64], content[64:2112]
+    free_entry_offset = unpack(">L",header[32:36])[0]
+    file_entries = [entries[i:i+64] for i in range(0, free_entry_offset, 64)]
+    for entry in file_entries: 
+        if entry[41] == 1:
+            continue
+        raw_name = unpack(">32s", entry[:32])[0]
+        entry_name = raw_name.split(b"\x00", 1)[0].decode("utf-8")
+        filesize = unpack(">L", entry[36:40])[0] 
+        t = unpack(">Q", entry[44:52])[0]
+        t_datetime = datetime.datetime.fromtimestamp(t)
+        t_readable = t_datetime.strftime('%Y-%m-%d %H:%M:%S')
+        print(f"filename:{entry_name}, file size: {filesize} bytes, creation: {t_readable}")
 
+def rmfs(fs, filename):
+    with open(fs, "rb+") as fsfile:
+        content = fsfile.read()
+
+    header = content[:64]
+    entries = content[64:2112]
+    data = content[2112:]
+    
+    magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
+        file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
+        unpack(">8sBBHHHHHLLLLH26x", header)
+
+    entries_list = [entries[i:i+64] for i in range(0, 2048, 64)]
+    found = False
+
+    for index, entry in enumerate(entries_list):
+        name_entry, start_offset, length, type_file, flag, \
+            reserved0, created_time = \
+                unpack(">32sLLBBHQ12x", entry)
+        look_for_file_name = name_entry.split(b"\x00", 1)[0].decode("utf-8")
+
+        if look_for_file_name == filename and flag == 0:
+            flag = 1
+            entries_list[index] = pack(">32sLLBBHQ12x", name_entry, start_offset, length, type_file, flag, reserved0, created_time)
+
+            found = True
+            break
+
+    if not found:
+        raise FileNotFoundError(f"File '{filename}' not found or already deleted")
+    
+    file_count -= 1
+    deleted_files += 1
+    header_new = pack(">8sBBHHHHHLLLLH26x", magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
+        file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files)
+
+    with open(fs, "wb") as writer:
+        writer.write(header_new)
+        writer.write(b"".join(entries_list))
+        writer.write(data)
+
+    print(f"File: '{filename}' was deleted")
+
+def dfrgfs(fs):
+
+    with open(fs, "rb+") as fsfile:
+        content = fsfile.read()
+
+    header = content[:64]
+    entries = content[64:2112]
+    data = content[2112:]
+    
+    magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, \
+        file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
+        unpack(">8sBBHHHHHLLLLH26x", header)
+
+    # Change Data
+    entries_list = [entries[i:i+64] for i in range(0, 2048, 64)]
+    active_files = []
+    deleted_bytes = 0
+
+    for index, entry in enumerate(entries_list):
+        name_entry, start_offset, length, type_file, flag, reserved0, created_time = \
+            unpack(">32sLLBBHQ12x", entry)
+        
+        if flag == 0 and name_entry.split(b"\x00", 1)[0] != b"":
+            file_data = content[start_offset : start_offset + length]
+            active_files.append((index, name_entry, length, type_file, reserved0, created_time, file_data))
+        elif flag == 1:
+            deleted_bytes += length
+            
+            
+    new_data = b""
+    current_offset = data_start_offset
+    new_entries_list = []
+
+    for index, name_entry, length, type_file, reserved0, created_time, file_data in active_files:
+        align = (64 - (length % 64)) % 64
+        new_data += file_data + b"\x00" * align
+
+        entry = pack(">32sLLBBHQ12x", name_entry, current_offset, length, type_file, 0, reserved0, created_time)
+        new_entries_list.append(entry)
+        
+        current_offset += length + align
+
+    while len(new_entries_list) < 32:
+        empty_entry = pack(">32sLLBBHQ12x", b"", 0, 0, 0, 1, 0, 0)
+        new_entries_list.append(empty_entry)
+
+    # change Header
+    new_file_count = len(active_files)
+    new_next_free_offset = current_offset
+    new_deleted_files = 0
+
+    if new_file_count == file_capacity:
+        new_free_entry_offset = 0
+    else:
+        new_free_entry_offset = file_table_offset + new_file_count * file_entry_size
+
+    new_header = pack(">8sBBHHHHHLLLLH26x", magic, version, 0, reserved0, new_file_count, file_capacity, file_entry_size, reserved1, \
+        file_table_offset, data_start_offset, new_next_free_offset, new_free_entry_offset, new_deleted_files)
+    
+    with open(fs, "wb") as writer:
+        writer.write(new_header)
+        writer.write(b"".join(new_entries_list))
+        writer.write(new_data)
+
+    print(f"Removed {deleted_files} deleted file(s), freed {deleted_bytes} bytes")
 
 if sys.argv[1] == "mkfs":
     mkfs(sys.argv[2])
@@ -165,6 +277,10 @@ elif sys.argv[1] == "catfs":
     catfs(sys.argv[2], sys.argv[3])
 elif sys.argv[1] == "lsfs":
     lsfs(sys.argv[2])
+elif sys.argv[1] == "rmfs":
+    rmfs(sys.argv[2], sys.argv[3])
+elif sys.argv[1] == "dfrgfs":
+    dfrgfs(sys.argv[2])
 else: 
     raise NameError("Command not found.")
 
