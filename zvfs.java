@@ -137,7 +137,7 @@ public class zvfs {
             raf.seek(0);
             byte[] headerBytes = new byte[64];
             raf.readFully(headerBytes);
-            Header h = Header.unpack(headerBytes);
+            Header.unpack(headerBytes);
 
             for (int i = 0; i < 32; i++) {
                 raf.seek(64 + i * 64);
