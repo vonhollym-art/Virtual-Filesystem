@@ -156,7 +156,7 @@ public class zvfs {
             System.out.println("Filesystem: " + fsName);
             System.out.println("Files present: " + h.fileCount);
             System.out.println("Deleted files: " + h.deletedFiles);
-            System.out.println("Free entries: " + (h.fileCapacity - h.fileCount));
+            System.out.println("Free entries: " + (h.fileCapacity - h.fileCount - h.deletedFiles));
             System.out.println("Total size: " + totalSize + " bytes");
 
         } catch (IOException e) {
@@ -182,7 +182,7 @@ public class zvfs {
                     break;
                 }
             }
-            if (!fileFound) {
+            if (!fileFound || fe == null) {
                 throw new FileNotFoundException("File doesn't exist in Filesystem");
             }
             byte[] fileData = new byte[fe.length];
@@ -247,6 +247,9 @@ public class zvfs {
             Header h = Header.unpack(headerBytes);
 
             List<FileEntry> activeFiles = new ArrayList<>();
+            int numberDeleted = 0;
+            int bytesDeleted = 0;
+
 
             for (int i = 0; i < 32; i++) {
                 fs.seek(64 + i * 64);
@@ -257,23 +260,27 @@ public class zvfs {
                 if (!fe.name.equals("") && !fe.isDeleted()) {
                     activeFiles.add(fe);
                 }
+                if (!fe.name.equals("") && fe.isDeleted()) {
+                    numberDeleted += 1;
+                    bytesDeleted += fe.length;
+                }
             }
             int currentOffset = 2112;
-            for (FileEntry fe : activeFiles) {
-                byte[] data = new byte[fe.length];
-                fs.seek(fe.start);
+            for (FileEntry activeFile : activeFiles) {
+                byte[] data = new byte[activeFile.length];
+                fs.seek(activeFile.start);
                 fs.read(data);
 
-                fe.start = currentOffset;
+                activeFile.start = currentOffset;
 
                 fs.seek(currentOffset);
                 fs.write(data);
 
-                int padding = (64 - fe.length % 64 ) % 64;
+                int padding = (64 - activeFile.length % 64 ) % 64;
                 if (padding > 0) {
                     fs.write(new byte[padding]);
                 }
-                currentOffset += fe.length + padding;
+                currentOffset += activeFile.length + padding;
             }
             fs.seek(64);
             fs.write(new byte[32 * 64]);
@@ -292,11 +299,8 @@ public class zvfs {
             fs.write(h.pack());
             fs.setLength(currentOffset);
 
-// NUMBER OF FILES AND NUMBER OF BYTES DELETED
-
-
-            System.out.println("Defragmentation complete! " + currentOffset + "Bytes deleted");
-
+            System.out.println("Defragmentation complete! " + numberDeleted + " File(s) deleted and " + bytesDeleted + " Bytes deleted!");
+        
         } catch (IOException e) {
             System.out.println("Error: " + e.getMessage());
         }
