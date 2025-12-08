@@ -181,8 +181,8 @@ public class zvfs {
                 fe = FileEntry.unpack(fileEntryBytes);
                 if (fe.name.equals(file)) { //to compare actual value not address
                     fileFound = true;
-                    if (fe.flag ==1){
-                        throw new FileNotFoundException("File is deleted");
+                    if (fe.flag == 1){
+                        throw new FileNotFoundException("File is deleted in Filesystem.");
                     }
                     break;
                 }
@@ -310,6 +310,37 @@ public class zvfs {
             System.out.println("Error: " + e.getMessage());
         }
     }
+    static void catfs(String fsName, String file) {
+        try (RandomAccessFile fs = new RandomAccessFile(fsName, "r")) {
+
+            FileEntry fe = null; // a bit unelegant but for me the easiest
+            boolean fileFound = false;
+            byte[] fileEntryBytes = new byte[64];
+            for (int i=64; i <= 2112; i += 64) { //runtime optimization: till end of fileEntry
+                fs.seek(i);
+                fs.read(fileEntryBytes);
+                fe = FileEntry.unpack(fileEntryBytes);
+                if (fe.name.equals(file)) { //to compare actual value not address
+                    fileFound = true;
+                    if (fe.flag ==1){
+                        throw new FileNotFoundException("File is deleted");
+                    }
+                    break;
+                }
+            }
+            if (!fileFound) {
+                throw new FileNotFoundException("File doesn't exist in Filesystem");
+            }
+            byte[] fileData = new byte[fe.length];
+            fs.seek(fe.start);
+            fs.read(fileData);
+            String fileContent = new String(fileData, StandardCharsets.UTF_8);
+            System.out.println(fileContent);
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
 }
 
 class Header {
