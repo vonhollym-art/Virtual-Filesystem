@@ -134,7 +134,12 @@ public class zvfs {
                 FileEntry fe = FileEntry.unpack(entryBytes);
 
                 if (!fe.name.equals("") && !fe.isDeleted()) {
-                    System.out.println(fe.name + " (" + fe.length + " bytes)");
+                    java.time.Instant instant = java.time.Instant.ofEpochSecond(fe.created);
+                    java.time.LocalDateTime dateTime = java.time.LocalDateTime.ofInstant(instant, java.time.ZoneId.systemDefault());
+                    java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+                    String formattedTime = dateTime.format(formatter);
+                    
+                    System.out.println("filename:" + fe.name + ", file size: " + fe.length + " bytes, creation: " + formattedTime);
                 }
             }
 
@@ -326,7 +331,7 @@ class Header {
 
     public byte[] pack() {
         ByteBuffer buf = ByteBuffer.allocate(64);
-        buf.order(ByteOrder.LITTLE_ENDIAN);
+        buf.order(ByteOrder.BIG_ENDIAN);
 
         buf.put(MAGIC.getBytes(StandardCharsets.US_ASCII));
         buf.put((byte) version);
@@ -348,7 +353,7 @@ class Header {
 
     public static Header unpack(byte[] bytes) {
         ByteBuffer buf = ByteBuffer.wrap(bytes);
-        buf.order(ByteOrder.LITTLE_ENDIAN);
+        buf.order(ByteOrder.BIG_ENDIAN);
 
         Header h = new Header();
 
