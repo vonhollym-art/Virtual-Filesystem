@@ -304,7 +304,7 @@ public class zvfs {
             fs.write(h.pack());
             fs.setLength(currentOffset);
 
-            System.out.println("Defragmentation complete! " + numberDeleted + " File(s) deleted and " + bytesDeleted + " Bytes deleted!");
+            System.out.println("Removed " + numberDeleted + " deleted file(s), freed " + bytesDeleted + " bytes");
         
         } catch (IOException e) {
             System.out.println("Error: " + e.getMessage());
