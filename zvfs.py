@@ -22,9 +22,10 @@ def gifs(fs):
             file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
             unpack(">8sBBHHHHHLLLLH26x", header)
         print(f"Filesystem: {fs}")
-        print(f"Files present (non-deleted): {file_count}")
-        print(f"Free entries: {32-(file_count + deleted_files)}")
+        print(f"Files present: {file_count}")
         print(f"Deleted files: {deleted_files}")
+        print(f"Free entries: {32-(file_count + deleted_files)}")
+        print(f"Total size: {os.path.getsize(fs)} bytes")
 
 def addfs(fs, filename):
     with open(fs, "rb+") as f:
