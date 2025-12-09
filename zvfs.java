@@ -36,7 +36,7 @@ public class zvfs {
                 out.write(fileEntryTable); 
                 System.out.println("Created Filesystem: " + fsName);
             } catch (IOException e) {
-                e.printStackTrace();
+                System.out.println("Error: " + e.getMessage());  // "No such file or directory"
             }
     }
 
@@ -197,7 +197,7 @@ public class zvfs {
                 f.write(fileData);
                 System.out.println("Restored file: " + file);
             } catch (IOException e) {
-                e.printStackTrace();
+                System.out.println("Error: " + e.getMessage());
             }
 
         } catch (IOException e) {
