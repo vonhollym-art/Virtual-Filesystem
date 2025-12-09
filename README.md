@@ -120,10 +120,12 @@ Authors & Acknowledgment
 
 ## Showcase solution
 ------------------------
+In some cases on macOS you need to run the `python3` command instead of the `python`command used in this explanation here.
+
 
 1. Create a new filesystem called filesystem1.zvfs:
 ```bash
-python zvfs.py mkfs filesystem1.zvfs
+$ python zvfs.py mkfs filesystem1.zvfs
 ```
 ```bash
 File system named filesystem1.zvfs created.
@@ -131,21 +133,21 @@ File system named filesystem1.zvfs created.
 
 2. Create two test text files:
 ```bash
-echo Hello, world! > test_file1.txt
-echo The weather is nice today > test_file2.txt
+$ echo Hello, world! > test_file1.txt
+$ echo The weather is nice today > test_file2.txt
 ```
 no output in Command line -> Files were created
 
 3. Add both files to the filesystem:
 ```bash
-python zvfs.py addfs filesystem1.zvfs test_file1.txt
-python zvfs.py addfs filesystem1.zvfs test_file2.txt
+$ python zvfs.py addfs filesystem1.zvfs test_file1.txt
+$ python zvfs.py addfs filesystem1.zvfs test_file2.txt
 ```
 no output in Command line -> Files were added to filesystem
 
 4. List all filesystem files:
 ```bash
-python zvfs.py lsfs filesystem1.zvfs
+$ python zvfs.py lsfs filesystem1.zvfs
 ```
 ```bash
 filename:test_file1.txt, file size: 14 bytes, creation: 2025-12-09 15:53:28
@@ -154,7 +156,7 @@ filename:test_file2.txt, file size: 26 bytes, creation: 2025-12-09 15:53:34
 
 5. Print contents of test file1.txt from the filesystem:
 ```bash
-python zvfs.py catfs filesystem1.zvfs test_file1.txt
+$ python zvfs.py catfs filesystem1.zvfs test_file1.txt
 ```
 ```bash
 Hello, world!
@@ -163,8 +165,8 @@ Hello, world!
 
 6. Delete file test file1.txt from your disk, and restore it from the filesystem:
 ```bash
-rm test_file1.txt
-python zvfs.py getfs filesystem1.zvfs test_file1.txt
+$ rm test_file1.txt
+$ python zvfs.py getfs filesystem1.zvfs test_file1.txt
 ```
 ```bash
 test_file1.txt was restored
@@ -172,7 +174,7 @@ test_file1.txt was restored
 
 7. Get the information of the filesystem:
 ```bash
-python zvfs.py gifs filesystem1.zvfs
+$ python zvfs.py gifs filesystem1.zvfs
 ```
 ```bash
 Filesystem: filesystem1.zvfs
@@ -185,9 +187,9 @@ Total size: 2240 bytes
 8. Delete test file1.txt from the filesystem, and then get the information of the filesystem and list all
 filesystem files:
 ```bash
-python zvfs.py rmfs filesystem1.zvfs test_file1.txt
-python zvfs.py gifs filesystem1.zvfs
-python zvfs.py lsfs filesystem1.zvfs
+$ python zvfs.py rmfs filesystem1.zvfs test_file1.txt
+$ python zvfs.py gifs filesystem1.zvfs
+$ python zvfs.py lsfs filesystem1.zvfs
 ```
 ```bash
 File: 'test_file1.txt' was deleted
@@ -203,9 +205,9 @@ filename:test_file2.txt, file size: 26 bytes, creation: 2025-12-09 15:53:34
 
 9. Defragment the filesystem, and then get the information of the filesystem and list all filesystem files:
 ```bash
-python zvfs.py dfrgfs filesystem1.zvfs
-python zvfs.py gifs filesystem1.zvfs
-python zvfs.py lsfs filesystem1.zvfs
+$ python zvfs.py dfrgfs filesystem1.zvfs
+$ python zvfs.py gifs filesystem1.zvfs
+$ python zvfs.py lsfs filesystem1.zvfs
 ```
 ```bash
 Removed 1 deleted file(s), freed 14 bytes
