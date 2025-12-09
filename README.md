@@ -122,22 +122,46 @@ Authors & Acknowledgment
 ------------------------
 
 1. Create a new filesystem called filesystem1.zvfs:
-`python zvfs.py mkfs filesystem1.zvfs`
+```bash
+python zvfs.py mkfs filesystem1.zvfs
+```
 2. Create two test text files:
-echo Hello, world! > test_file1.txt echo The weather is nice today > test_file2.txt
+```bash
+echo Hello, world! > test_file1.txt
+echo The weather is nice today > test_file2.txt
+```
 3. Add both files to the filesystem:
-python zvfs.py addfs filesystem1.zvfs test_file1.txt python zvfs.py addfs filesystem1.zvfs test_file2.txt
+```bash
+python zvfs.py addfs filesystem1.zvfs test_file1.txt
+python zvfs.py addfs filesystem1.zvfs test_file2.txt
+```
 4. List all filesystem files:
+```bash
 python zvfs.py lsfs filesystem1.zvfs
+```
 5. Print contents of test file1.txt from the filesystem:
+```bash
 python zvfs.py catfs filesystem1.zvfs test_file1.txt
+```
 6. Delete file test file1.txt from your disk, and restore it from the filesystem:
-rm test_file1.txt python zvfs.py getfs filesystem1.zvfs test_file1.txt
-test file1.txt should be there, with its contents intact. 7. Get the information of the filesystem:
+```bash
+rm test_file1.txt
+python zvfs.py getfs filesystem1.zvfs test_file1.txt
+```
+7. Get the information of the filesystem:
+```bash
 python zvfs.py gifs filesystem1.zvfs
+```
 8. Delete test file1.txt from the filesystem, and then get the information of the filesystem and list all
 filesystem files:
-python zvfs.py rmfs filesystem1.zvfs test_file1.txt python zvfs.py gifs filesystem1.zvfs python zvfs.py lsfs filesystem1.zvfs
-You should not see the deleted file in the file list. 9. Defragment the filesystem, and then get the information of the filesystem and list all filesystem files:
-python zvfs.py dfrgfs filesystem1.zvfs python zvfs.py gifs filesystem1.zvfs python zvfs.py lsfs filesystem1.zvfs
-You should see the deleted file gone from the entry, and the total capacity updated to reflect that. 
+```bash
+python zvfs.py rmfs filesystem1.zvfs test_file1.txt
+python zvfs.py gifs filesystem1.zvfs
+python zvfs.py lsfs filesystem1.zvfs
+```
+9. Defragment the filesystem, and then get the information of the filesystem and list all filesystem files:
+```bash
+python zvfs.py dfrgfs filesystem1.zvfs
+python zvfs.py gifs filesystem1.zvfs
+python zvfs.py lsfs filesystem1.zvfs
+```
