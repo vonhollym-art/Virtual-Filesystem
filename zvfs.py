@@ -25,8 +25,7 @@ def gifs(fs):
         print(f"Files present (non-deleted): {file_count}")
         print(f"Free entries: {32-(file_count + deleted_files)}")
         print(f"Deleted files: {deleted_files}")
-        print(f"Total filesystem size: {os.path.getsize(fs)} bytes")
-
+        print(f"Total size: {os.path.getsize(fs)} bytes")
 
 def addfs(fs, filename):
     with open(fs, "rb+") as f:

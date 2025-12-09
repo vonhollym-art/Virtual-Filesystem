@@ -1,15 +1,12 @@
-ZVFS — Custom Virtual Filesystem
-=================================
+# Zest Virtual File System
 
-Fundamental Concept
--------------------
+## Fundamental Concept
 This project implements a simple virtual filesystem (ZVFS) with tools to create, manipulate, and inspect files within a single container file. The system is designed both in Java and Python, providing similar functionality in both languages. The Java code uses RandomAccessFile for direct byte-level manipulation, while the Python version uses struct for packing/unpacking filesystem structures.
 
 The primary goal is to explore filesystem concepts such as fixed-size file entries, alignment, and metadata management, while providing a simple interface for adding, listing, and reading files.
 
-General Description
--------------------
-Core Features:
+## General Description
+### Core Features:
 
 1. Filesystem creation (`mkfs`)
    - Initializes a new filesystem container.
@@ -39,8 +36,20 @@ Core Features:
    - Reads the contents of a file from the filesystem.
    - Only accessible if the file is not marked deleted.
 
-Implementation Details
-----------------------
+## Python Implementation
+
+In contrast to Java, Python enables a function based approach to this assignment. We decided to take advantage of that, considering it increases the readability, facilitates finding mistakes and is to us most familiar. 
+
+In the mkfs function we decided to use the big endian when packing and unpacking for the rest of the assignment. We could have also landed on the small endian, but the big endian seemed more intuitive since the numbers stay in the same order. The print statement was added later on just because it gives the user some confirmation.
+
+When the zvfs.py function is called the argument is checked with if statements and the corresponding function is called. It would have been more elegant to check if the argument has a function and than call that function. However, since the assignment is complex enough we wanted to write our code as comprehensive as possible.
+
+The gifs function unpacks all vlues of the header, eventhough not all of them are used. This way not all values need to be unpacked seperately. At first, we weren't aware of the getsize() function and looped through the filesystem to get
+it's size. Later on we replaced it with the getsize() function. 
+
+In the addfs function we implemented some defensive programming. The magic check should always be true since magic is never changed on. It is still useful to have it, if we accidently ever change the magic in our code. 
+The seek function 
+
 Header Structure:
 - Stored in the first 64 bytes of the filesystem.
 - Contains metadata:
@@ -104,10 +113,25 @@ Requirements / Recommendations
 
 Support
 -------
-- Questions can be sent to: marthaannerose.vonholly@gmail.com
+- Questions can be sent to: vonholly.m@gmail.com
 - For understanding file layout, tools like a hex editor or Python Tutor can help visualize the contents.
 
 Authors & Acknowledgment
 ------------------------
 - Concept inspired by educational examples in filesystem design and low-level binary manipulation.
 - Implementation by Manuel Baur, Moritz Davinghausen, and Martha von Holly.
+
+# AI Calls 
+
+The use of ChatGPT helped us to grasp the idea of the assignment and even more so, it helped us to understand JAVA.
+
+Here is a list of our calls 
+
+## Python implementation 
+
+mkfs: 
+- Does the number of digits of an integer need to be equal to the number of bytes when packing it in python?
+- Does it matter wich endian to use when packing data into binary in python?
+- How exactly does the Big endian work?
+- How can i write 26 bytes of 0's in python?
+- 
