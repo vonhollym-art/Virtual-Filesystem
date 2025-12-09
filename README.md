@@ -367,23 +367,37 @@ The use of ChatGPT helped us to grasp the idea of the assignment and even more s
 
 Here is a list of our calls 
  
-•⁠  ⁠Does the number of digits of an integer need to be equal to the number of bytes when packing it in python?
-•⁠  ⁠Does it matter wich endian to use when packing data into binary in python?
-•⁠  ⁠How exactly does the Big endian work?
-•⁠  ⁠How can i write 26 bytes of 0's in python?
-•⁠  ⁠why doesn't "==" work in Java to compare strings?
-•⁠  ⁠how can i unpack multiple variables in one line?
-•⁠  ⁠how do i open a file in java?
-•⁠  ⁠show me how to pack/unpack integers of different digits, booleans, strings and binary in java?
 
-• Understanding boolean logic in if-statements (`&&` and `||`)
-• Difference between `List` vs `ArrayList` (interface vs implementation)
-• How to use `try-catch` blocks and what `e.printStackTrace()` does
-• Understanding `setLength()` method for file truncation after defragmentation
-• Calculating 64-byte alignment and padding: `(64 - length % 64) % 64`
-• Fixing byte order incompatibility between Python (BIG_ENDIAN) and Java (LITTLE_ENDIAN)
-• Adding creation timestamp display in `lsfs` function with DateTimeFormatter
-• Understanding `next_free_offset` vs actual filesystem file size
-• Best practices for formatting command-line output in Markdown documentation
+- Does the number of digits of an integer need to be equal to the number of bytes when packing it in python?
+- Does it matter wich endian to use when packing data into binary in python?
+- How exactly does the Big endian work?
+- How can i write 26 bytes of 0's in python?
+- why doesn't "==" work in Java to compare strings?
+- how can i unpack multiple variables in one line?
+- how do i open a file in java?
+- show me how to pack/unpack integers of different digits, booleans, strings and binary in java?
+
+- Understanding boolean logic in if-statements (`&&` and `||`)
+- Difference between `List` vs `ArrayList` (interface vs implementation)
+- How to use `try-catch` blocks and what `e.printStackTrace()` does
+- Understanding `setLength()` method for file truncation after defragmentation
+- Calculating 64-byte alignment and padding: `(64 - length % 64) % 64`
+- Fixing byte order incompatibility between Python (BIG_ENDIAN) and Java (LITTLE_ENDIAN)
+- Adding creation timestamp display in `lsfs` function with DateTimeFormatter
+- Understanding `next_free_offset` vs actual filesystem file size
+- Best practices for formatting command-line output in Markdown documentation
+
+- why is there a timestamp error in lsfs? (code inserted)
+- what is wrong with this line? line 80, in getfs raw_name = struct.unpack("<32s", entry[:32])[0] ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ struct.error: unpack requires a buffer of 32 bytes
+- how can i check most ellegantly if the file wasnt found
+- do i need to unpack the filedata for this assignment?
+- numbers do not need to be decoded in utf 8, right?
+- why does it tell me for the fileEntry class that i need a new file and why doesnt it do that for the header class and how can i leave the fileentry class in the same zvfs file?
+- does the comparison work now or is it incorrect? if struct.unpack("<32s", entry[:32])[0] == file:
+- what is System.arraycopy()
+- why do i even need to copy the binary of the name into a new array?
+- how do i convert this in binary in java ASCII b"ZVFSDSK1"
+- what does this mean? The declared package "hs25_soco" does not match the expected package ""
+- what is the equivilant of s, B, H, L, x from packing in Python, in JAVA?
 
 Thanks for reading this file and using our filesystem.
