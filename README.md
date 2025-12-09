@@ -86,6 +86,39 @@ Design Choices:
 - Java leverages object-oriented design (Header and FileEntry classes) for clarity.
 - Python is procedural but mirrors Java’s structures using struct for binary packing/unpacking.
 
+## Python Implementation
+
+In contrast to Java, Python enables a function based approach to this assignment. We decided to take advantage of that, considering it increases the readability, facilitates finding mistakes and is to us most familiar. 
+
+In the mkfs function we decided to use the big endian when packing and unpacking for the rest of the assignment. We could have also landed on the small endian, but the big endian seemed more intuitive since the numbers stay in the same order. The print statement was added later on just because it gives the user some confirmation.
+
+When the zvfs.py function is called, the argument is checked with if statements and the corresponding function is called. It would have been more elegant to check if the argument has a function and than call that function. However, since the assignment is complex enough we wanted to write our code as comprehensive as possible.
+
+The gifs function unpacks all values of the header, eventhough not all of them are used. This way not all values need to be unpacked seperately. At first, we weren't aware of the getsize() function and looped through the filesystem to get
+it's size. Later on we replaced it with the getsize() function. 
+
+In the addfs function we implemented some defensive programming. The magic check should always be true since magic is never changed on. It is still useful to have it, if we accidently ever change the magic in our code.
+The addfs function replaces the file entry of deleted files. This increases efficiency. An implementation that only appends the file entry would have also been possible.
+Seek is used repetitively in this function to facilitate reading from the file and writing in it.
+Another conscious design choice was to repack the entire header instead of changing specifically the variables that need changing.
+The function allows adding two files with the same name to the filesystem, which can cause problems. If your are abitious we encourage you to change this.
+
+To print the content of the file the byte offset of the binary data needs to be found. We did this by looping through each file entry and comparing its name to the one given to the funciton. 
+
+Getfs follows the same structure as catfs, but this time we unpack only the used value. This does hurt the consistency of the code, but encourages readability.
+
+## JAVA Implementation
+
+In the java mkfs function we decided not to create 32 to empty file entry objects. Instead we pack the filesystem with 32*64 0's. 
+Again, the print statement encourages usability.
+
+Addfs follows the same structure as the python addfs function, meaning, we are overwriting the file entries of deleted files. 
+
+In the getfs and catfs function an empty File Entry object is created. This is not very elegant, but overwritting it in every loop iteration is easier than creating a new one in every iteration. If runtime opttimization is important to you, we encourage you to iterate the for loop up to the end of the last fileentry instead of iterating it through all 32 file entries.
+
+
+
+
 Usage
 -----
 Java:
@@ -222,7 +255,7 @@ filename:test_file2.txt, file size: 26 bytes, creation: 2025-12-09 15:53:34
 ```
 
 
-## Showcase solution for python filesystem
+## Showcase solution for java filesystem
 ------------------------
 start with compiling the java file
 
@@ -232,6 +265,8 @@ start with compiling the java file
 $ javac zvfs.java
 ```
 no output to command line
+FileEntry.class File was created
+Header.class File was created
 
 1. Create a new filesystem called filesystem1.zvfs:
 ```bash
@@ -324,3 +359,29 @@ Total size: 2176 bytes
 
 filename:test_file2.txt, file size: 26 bytes, creation: 2025-12-09 16:11:52
 ```
+
+
+# AI Calls 
+
+The use of ChatGPT helped us to grasp the idea of the assignment and even more so, it helped us to understand JAVA.
+
+Here is a list of our calls 
+ 
+•⁠  ⁠Does the number of digits of an integer need to be equal to the number of bytes when packing it in python?
+•⁠  ⁠Does it matter wich endian to use when packing data into binary in python?
+•⁠  ⁠How exactly does the Big endian work?
+•⁠  ⁠How can i write 26 bytes of 0's in python?
+•⁠  ⁠why doesn't "==" work in Java to compare strings?
+•⁠  ⁠how can i unpack multiple variables in one line?
+•⁠  ⁠how do i open a file in java?
+•⁠  ⁠show me how to pack/unpack integers of different digits, booleans, strings and binary in java?
+
+• Understanding boolean logic in if-statements (`&&` and `||`)
+• Difference between `List` vs `ArrayList` (interface vs implementation)
+• How to use `try-catch` blocks and what `e.printStackTrace()` does
+• Understanding `setLength()` method for file truncation after defragmentation
+• Calculating 64-byte alignment and padding: `(64 - length % 64) % 64`
+• Fixing byte order incompatibility between Python (BIG_ENDIAN) and Java (LITTLE_ENDIAN)
+• Adding creation timestamp display in `lsfs` function with DateTimeFormatter
+• Understanding `next_free_offset` vs actual filesystem file size
+• Best practices for formatting command-line output in Markdown documentation
