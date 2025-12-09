@@ -1,6 +1,8 @@
 import java.nio.*;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
+import java.util.ArrayList;
 import java.io.*;
 
 public class zvfs {
@@ -15,32 +17,14 @@ public class zvfs {
         String cmd = args[0];
 
         switch (cmd) {
-            case "mkfs":
-                mkfs(args[1]);
-                break;
-
-            case "addfs":
-                addfs(args[1], args[2]);
-                break;
-
-            case "lsfs":
-                lsfs(args[1]);
-                break;
-
-            case "gifs":
-                gifs(args[1]);
-                break;
-
-            case "getfs":
-                getfs(args[1], args[2]);
-                break;
-            
-            case "catfs":
-                catfs(args[1], args[2]);
-                break;
-
-            default:
-                System.out.println("Unknown command: " + cmd);
+            case "mkfs": mkfs(args[1]); break;
+            case "addfs": addfs(args[1], args[2]); break;
+            case "lsfs": lsfs(args[1]); break;
+            case "gifs": gifs(args[1]); break;
+            case "getfs": getfs(args[1], args[2]); break;
+            case "rmfs": rmfs(args[1], args[2]); break;
+            case "dfrgfs": dfrgfs(args[1]); break;
+            default: System.out.println("Unknown command: " + cmd);
         }
     }
     static void mkfs(String fsName) {
@@ -141,7 +125,7 @@ public class zvfs {
             raf.seek(0);
             byte[] headerBytes = new byte[64];
             raf.readFully(headerBytes);
-            Header h = Header.unpack(headerBytes);
+            Header.unpack(headerBytes);
 
             for (int i = 0; i < 32; i++) {
                 raf.seek(64 + i * 64);
@@ -150,7 +134,12 @@ public class zvfs {
                 FileEntry fe = FileEntry.unpack(entryBytes);
 
                 if (!fe.name.equals("") && !fe.isDeleted()) {
-                    System.out.println(fe.name + " (" + fe.length + " bytes)");
+                    java.time.Instant instant = java.time.Instant.ofEpochSecond(fe.created);
+                    java.time.LocalDateTime dateTime = java.time.LocalDateTime.ofInstant(instant, java.time.ZoneId.systemDefault());
+                    java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+                    String formattedTime = dateTime.format(formatter);
+                    
+                    System.out.println("filename:" + fe.name + ", file size: " + fe.length + " bytes, creation: " + formattedTime);
                 }
             }
 
@@ -172,7 +161,7 @@ public class zvfs {
             System.out.println("Filesystem: " + fsName);
             System.out.println("Files present: " + h.fileCount);
             System.out.println("Deleted files: " + h.deletedFiles);
-            System.out.println("Free entries: " + (h.fileCapacity - h.fileCount));
+            System.out.println("Free entries: " + (h.fileCapacity - h.fileCount - h.deletedFiles));
             System.out.println("Total size: " + totalSize + " bytes");
 
         } catch (IOException e) {
@@ -192,13 +181,13 @@ public class zvfs {
                 fe = FileEntry.unpack(fileEntryBytes);
                 if (fe.name.equals(file)) { //to compare actual value not address
                     fileFound = true;
-                    if (fe.flag == 1){
-                        throw new FileNotFoundException("File is deleted in Filesystem.");
+                    if (fe.flag ==1){
+                        throw new FileNotFoundException("File is deleted");
                     }
                     break;
                 }
             }
-            if (!fileFound) {
+            if (!fileFound || fe == null) {
                 throw new FileNotFoundException("File doesn't exist in Filesystem");
             }
             byte[] fileData = new byte[fe.length];
@@ -214,39 +203,113 @@ public class zvfs {
         } catch (IOException e) {
             System.out.println("Error: " + e.getMessage());
         }
-
     }
-    static void catfs(String fsName, String file) {
-        try (RandomAccessFile fs = new RandomAccessFile(fsName, "r")) {
+    static void rmfs(String fsName, String filename){
+        try (RandomAccessFile fs = new RandomAccessFile(fsName, "rw")) {
+            
+            fs.seek(0);
+            byte[] headerBytes = new byte[64];
+            fs.readFully(headerBytes);
+            Header h = Header.unpack(headerBytes);
 
-            FileEntry fe = null; // a bit unelegant but for me the easiest
-            boolean fileFound = false;
-            byte[] fileEntryBytes = new byte[64];
-            for (int i=64; i <= 2112; i += 64) { //runtime optimization: till end of fileEntry
-                fs.seek(i);
-                fs.read(fileEntryBytes);
-                fe = FileEntry.unpack(fileEntryBytes);
-                if (fe.name.equals(file)) { //to compare actual value not address
-                    fileFound = true;
-                    if (fe.flag ==1){
-                        throw new FileNotFoundException("File is deleted");
-                    }
+            boolean found = false;
+            for (int i = 0; i < 32; i++) {
+                fs.seek(64 + i * 62);
+                byte[] entryBytes = new byte[64];
+                fs.read(entryBytes);
+                
+                FileEntry fe = FileEntry.unpack(entryBytes);
+
+                if (fe.name.equals(filename) && !fe.isDeleted()) {
+                    fe.flag = 1;
+                    fs.seek(64 + i * 64);
+                    fs.write(fe.pack());
+                    found = true;
                     break;
                 }
             }
-            if (!fileFound) {
-                throw new FileNotFoundException("File doesn't exist in Filesystem");
+            if (!found) {
+                throw new FileNotFoundException("File '" + filename + "' not found or already deleted");
             }
-            byte[] fileData = new byte[fe.length];
-            fs.seek(fe.start);
-            fs.read(fileData);
-            String fileContent = new String(fileData, StandardCharsets.UTF_8);
-            System.out.println(fileContent);
+            h.fileCount -= 1;
+            h.deletedFiles += 1;
+
+            fs.seek(0);
+            fs.write(h.pack());
+
+            System.out.println("File '" + filename + "' was deleted");
+
         } catch (IOException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }
+    static void dfrgfs(String fsName) {
+        try (RandomAccessFile fs = new RandomAccessFile(fsName, "rw")) {
 
+            fs.seek(0);
+            byte[] headerBytes = new byte[64];
+            fs.readFully(headerBytes);
+            Header h = Header.unpack(headerBytes);
+
+            List<FileEntry> activeFiles = new ArrayList<>();
+            int numberDeleted = 0;
+            int bytesDeleted = 0;
+
+
+            for (int i = 0; i < 32; i++) {
+                fs.seek(64 + i * 64);
+                byte[] entryBytes = new byte[64];
+                fs.read(entryBytes);
+                FileEntry fe = FileEntry.unpack(entryBytes);
+
+                if (!fe.name.equals("") && !fe.isDeleted()) {
+                    activeFiles.add(fe);
+                }
+                if (!fe.name.equals("") && fe.isDeleted()) {
+                    numberDeleted += 1;
+                    bytesDeleted += fe.length;
+                }
+            }
+            int currentOffset = 2112;
+            for (FileEntry activeFile : activeFiles) {
+                byte[] data = new byte[activeFile.length];
+                fs.seek(activeFile.start);
+                fs.read(data);
+
+                activeFile.start = currentOffset;
+
+                fs.seek(currentOffset);
+                fs.write(data);
+
+                int padding = (64 - activeFile.length % 64 ) % 64;
+                if (padding > 0) {
+                    fs.write(new byte[padding]);
+                }
+                currentOffset += activeFile.length + padding;
+            }
+            fs.seek(64);
+            fs.write(new byte[32 * 64]);
+
+            for (int i = 0; i < activeFiles.size(); i++) {
+                fs.seek(64 + i * 64);
+                fs.write(activeFiles.get(i).pack());
+            }
+
+            h.fileCount = activeFiles.size();
+            h.nextFreeOffset = currentOffset;
+            h.freeEntryOffset = (64 + 64 * activeFiles.size());
+            h.deletedFiles = 0;
+            // write and pack header
+            fs.seek(0);
+            fs.write(h.pack());
+            fs.setLength(currentOffset);
+
+            System.out.println("Removed " + numberDeleted + " deleted file(s), freed " + bytesDeleted + " bytes");
+        
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
 }
 
 class Header {
@@ -268,7 +331,7 @@ class Header {
 
     public byte[] pack() {
         ByteBuffer buf = ByteBuffer.allocate(64);
-        buf.order(ByteOrder.LITTLE_ENDIAN);
+        buf.order(ByteOrder.BIG_ENDIAN);
 
         buf.put(MAGIC.getBytes(StandardCharsets.US_ASCII));
         buf.put((byte) version);
@@ -290,7 +353,7 @@ class Header {
 
     public static Header unpack(byte[] bytes) {
         ByteBuffer buf = ByteBuffer.wrap(bytes);
-        buf.order(ByteOrder.LITTLE_ENDIAN);
+        buf.order(ByteOrder.BIG_ENDIAN);
 
         Header h = new Header();
 
@@ -335,7 +398,7 @@ class FileEntry {
 
     public byte[] pack() {
         ByteBuffer buf = ByteBuffer.allocate(64);
-        buf.order(ByteOrder.LITTLE_ENDIAN);
+        buf.order(ByteOrder.BIG_ENDIAN);
 
         byte[] nameBytes = name.getBytes(StandardCharsets.UTF_8);
         if (nameBytes.length > 31) {
@@ -359,7 +422,7 @@ class FileEntry {
 
     public static FileEntry unpack(byte[] bytes) {
         ByteBuffer buf = ByteBuffer.wrap(bytes);
-        buf.order(ByteOrder.LITTLE_ENDIAN);
+        buf.order(ByteOrder.BIG_ENDIAN);
 
         FileEntry e = new FileEntry();
 
@@ -381,3 +444,4 @@ class FileEntry {
         return e;
     }
 }
+//final line added
