@@ -22,10 +22,11 @@ def gifs(fs):
             file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files = \
             unpack(">8sBBHHHHHLLLLH26x", header)
         print(f"Filesystem: {fs}")
-        print(f"Files present (non-deleted): {file_count}")
+        print(f"Files present: {file_count}")
         print(f"Free entries: {32-(file_count + deleted_files)}")
         print(f"Deleted files: {deleted_files}")
         print(f"Total size: {os.path.getsize(fs)} bytes")
+
 
 def addfs(fs, filename):
     with open(fs, "rb+") as f:
@@ -42,6 +43,7 @@ def addfs(fs, filename):
             raise ValueError("Filesystem is full.")
 
         f.seek(file_table_offset)
+        replace_deleted = 0
 
         for i in range(file_capacity):
             entry_bytes = f.read(file_entry_size)
@@ -52,6 +54,8 @@ def addfs(fs, filename):
 
             if name_str == "" or deleted_flag_entry == 1:
                 free_entry_offset = file_table_offset + i * file_entry_size
+                if deleted_flag_entry == 1:
+                    replace_deleted = 1
                 break
 
         with open(filename, "rb") as f_src:
@@ -80,6 +84,12 @@ def addfs(fs, filename):
 
         file_count += 1
         next_free_offset = start_offset + len(content)
+        if replace_deleted == 0:
+            free_entry_offset += 64
+        else:
+            deleted_files -= 1
+        if free_entry_offset == 2112:
+            free_entry_offset = 0
 
         f.seek(0)
         header_updated = pack(">8sBBHHHHHLLLLH26x",magic, version, flags, reserved0, file_count, file_capacity, file_entry_size, reserved1, file_table_offset, data_start_offset, next_free_offset, free_entry_offset, deleted_files)
@@ -296,4 +306,3 @@ else:
     #rm test_file1.txt
     #python zvfs.py getfs filesystem1.zvfs test_file1.txt
     #python zvfs.py gifs filesystem1.zvfs
-

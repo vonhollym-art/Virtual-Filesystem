@@ -48,7 +48,13 @@ The gifs function unpacks all vlues of the header, eventhough not all of them ar
 it's size. Later on we replaced it with the getsize() function. 
 
 In the addfs function we implemented some defensive programming. The magic check should always be true since magic is never changed on. It is still useful to have it, if we accidently ever change the magic in our code. 
-The seek function 
+The first for loop in python determines the next_free_entry_offset. Important to note is that this could be at a deleted file entry slot. So our function overwrites file entry of deleted files. Another way that would have worked, would be to skip the deleted file entries for the time being and replace the for loop with this: 
+```python
+next_free_entry_offset = file_table_offset + file_entry_size * (deleted_files + file_count)
+```
+However, out implementation is more efficient. 
+Seek is usewd repetitively to facilitate reading from the file and writing in it. In java we will see further use of it.
+To determine the data offset, a new variable called start_offset is used . 
 
 Header Structure:
 - Stored in the first 64 bytes of the filesystem.
