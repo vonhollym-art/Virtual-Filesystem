@@ -39,6 +39,11 @@ Core Features:
    - Reads the contents of a file from the filesystem.
    - Only accessible if the file is not marked deleted.
 
+5. Remove Files and defragment filesystem (`rmfs` / `dfrgfs`)
+    - delete a file from the filesystem with given Name (mark as deleted)
+    -> marks Files as deleted and changes the number of deleted files in the header (does not delete file directly from filesystem)
+    - files marked as deleted are going to be removed from fylesystem using defragment method. Entire data space as well as file Entry space is going to be deleted. the remaining files are pushed together to save space.
+
 Implementation Details
 ----------------------
 Header Structure:
