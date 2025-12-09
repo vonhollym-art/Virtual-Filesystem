@@ -385,3 +385,5 @@ Here is a list of our calls
 • Adding creation timestamp display in `lsfs` function with DateTimeFormatter
 • Understanding `next_free_offset` vs actual filesystem file size
 • Best practices for formatting command-line output in Markdown documentation
+
+Thanks for reading this file and using our filesystem.
