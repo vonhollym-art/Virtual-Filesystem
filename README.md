@@ -118,7 +118,7 @@ Authors & Acknowledgment
 - Implementation by Manuel Baur, Moritz Davinghausen, and Martha von Holly.
 
 
-## Showcase solution
+## Showcase solution for python filesystem
 ------------------------
 In some cases on macOS you need to run the `python3` command instead of the `python`command used in this explanation here.
 
@@ -219,4 +219,108 @@ Free entries: 31
 Total size: 2176 bytes
 
 filename:test_file2.txt, file size: 26 bytes, creation: 2025-12-09 15:53:34
+```
+
+
+## Showcase solution for python filesystem
+------------------------
+start with compiling the java file
+
+0. compile java file:
+
+```bash
+$ javac zvfs.java
+```
+no output to command line
+
+1. Create a new filesystem called filesystem1.zvfs:
+```bash
+$ java zvfs mkfs filesystem2.zvfs
+
+Created Filesystem: filesystem2.zvfs
+```
+
+2. Test Files already created. Do nothing
+
+3. Add both files to the filesystem:
+```bash
+$ java zvfs addfs filesystem2.zvfs test_file1.txt
+$ java zvfs addfs filesystem2.zvfs test_file2.txt
+
+Added file: test_file1.txt
+Added file: test_file2.txt
+```
+no output in Command line -> Files were added to filesystem
+
+4. List all filesystem files:
+```bash
+$ java zvfs lsfs filesystem2.zvfs
+
+filename:test_file1.txt, file size: 14 bytes, creation: 2025-12-09 16:11:40
+filename:test_file2.txt, file size: 26 bytes, creation: 2025-12-09 16:11:52
+```
+
+5. Print contents of test file1.txt from the filesystem:
+```bash
+$ java zvfs catfs filesystem2.zvfs test_file1.txt
+```
+```bash
+Hello, world!
+
+```
+
+6. Delete file test file1.txt from your disk, and restore it from the filesystem:
+```bash
+$ rm test_file1.txt
+$ java zvfs getfs filesystem2.zvfs test_file1.txt
+```
+```bash
+Restored file: test_file1.txt
+```
+
+7. Get the information of the filesystem:
+```bash
+$ java zvfs gifs filesystem2.zvfs
+
+Filesystem: filesystem2.zvfs
+Files present: 2
+Deleted files: 0
+Free entries: 30
+Total size: 2240 bytes
+```
+
+8. Delete test file1.txt from the filesystem, and then get the information of the filesystem and list all
+filesystem files:
+```bash
+$ java zvfs rmfs filesystem2.zvfs test_file1.txt
+$ java zvfs gifs filesystem2.zvfs
+$ java zvfs lsfs filesystem2.zvfs
+
+
+File 'test_file1.txt' was deleted
+
+Filesystem: filesystem2.zvfs
+Files present: 1
+Deleted files: 1
+Free entries: 30
+Total size: 2240 bytes
+
+filename:test_file2.txt, file size: 26 bytes, creation: 2025-12-09 16:11:52
+```
+
+9. Defragment the filesystem, and then get the information of the filesystem and list all filesystem files:
+```bash
+$ java zvfs dfrgfs filesystem2.zvfs
+$ java zvfs gifs filesystem2.zvfs
+$ java zvfs lsfs filesystem2.zvfs
+
+Removed 1 deleted file(s), freed 14 bytes
+
+Filesystem: filesystem2.zvfs
+Files present: 1
+Deleted files: 0
+Free entries: 31
+Total size: 2176 bytes
+
+filename:test_file2.txt, file size: 26 bytes, creation: 2025-12-09 16:11:52
 ```
